@@ -642,7 +642,11 @@ export const SettingsPage: React.FC<{
                               {model.isEnabled ? '已启用' : '未启用'}
                             </span>
                             <span className="px-2 py-0.5 text-xs bg-blue-100 text-blue-800 rounded-full">
-                              {model.modelType}
+                              {model.modelType === 'ollama'
+                                ? 'Ollama'
+                                : model.modelType === 'openai-compatible'
+                                  ? 'OpenAI 兼容'
+                                  : '自定义'}
                             </span>
                           </div>
                           <p className="text-sm text-gray-600 mt-1">{model.description}</p>
