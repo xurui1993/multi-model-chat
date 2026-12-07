@@ -1,3 +1,10 @@
+export interface TokenUsage {
+  prompt_tokens: number;
+  completion_tokens: number;
+  total_tokens: number;
+  estimated?: boolean;
+}
+
 export interface ChatMessage {
   id: string;
   content: string;
@@ -6,6 +13,10 @@ export interface ChatMessage {
   timestamp: Date;
   isLoading?: boolean;
   error?: string;
+  usage?: TokenUsage;
+  estimatedCost?: number;
+  accountId?: string;
+  accountName?: string;
 }
 
 export interface ModelConfig {
@@ -33,8 +44,59 @@ export interface LocalModelConfig {
   modelType: 'ollama' | 'openai-compatible' | 'custom';
 }
 
+export type AccountProvider = 'openrouter' | 'openai' | 'deepseek' | 'custom';
+
+export interface ApiAccount {
+  id: string;
+  name: string;
+  provider: AccountProvider;
+  apiKey: string;
+  baseUrl: string;
+  note?: string;
+  createdAt: string;
+  lastUsedAt?: string;
+}
+
+export interface TokenUsageRecord {
+  id: string;
+  timestamp: string;
+  accountId: string;
+  accountName: string;
+  modelId: string;
+  modelName: string;
+  provider: string;
+  promptTokens: number;
+  completionTokens: number;
+  totalTokens: number;
+  estimatedCost: number;
+  isEstimated: boolean;
+}
+
+export type UsageTimeRange = 'all' | 'today' | '7d' | '30d';
+
+export interface UsageSummary {
+  totalRequests: number;
+  promptTokens: number;
+  completionTokens: number;
+  totalTokens: number;
+  estimatedCost: number;
+}
+
+export interface AccountUsageStat extends UsageSummary {
+  accountId: string;
+  accountName: string;
+}
+
+export interface ModelUsageStat extends UsageSummary {
+  modelId: string;
+  modelName: string;
+  provider: string;
+}
+
 export interface AppSettings {
   openRouterApiKey: string;
+  accounts: ApiAccount[];
+  activeAccountId: string;
   localModels: LocalModelConfig[];
   defaultModels: string[];
   maxTokens: number;
@@ -48,12 +110,10 @@ export interface AppSettings {
 export interface ModelResponse {
   model: string;
   content: string;
-  usage?: {
-    prompt_tokens: number;
-    completion_tokens: number;
-    total_tokens: number;
-  };
+  usage?: TokenUsage;
   error?: string;
+  accountId?: string;
+  accountName?: string;
 }
 
 export interface ChatRequest {
@@ -100,4 +160,3 @@ export interface OpenRouterResponse {
     total_tokens: number;
   };
 }
-

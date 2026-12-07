@@ -1,152 +1,65 @@
-# Multi-Model Chat
+# 多模型 AI 对话工作台（Multi-Model Chat 中文增强版）
 
-A modern web application that allows you to chat with multiple large language models simultaneously and compare their responses in real-time.
+基于开源项目 [seehiong/multi-model-chat](https://github.com/seehiong/multi-model-chat) 二次开发，完成全界面简体中文汉化，并新增 **多账户快速切换** 与 **Token 使用量实时统计看板**。
 
-### ✨ [**View Live Demo**](https://seehiong.github.io/multi-model-chat/) ✨
-
-## Screenshot
+## 界面预览
 
 ![Multi-Model Chat Screenshot](multi-model-chat-compare.png)
 
-## Features
+## 核心特性
 
--   **Concurrent Model Queries**: Chat with up to 5 different AI models at the same time.
--   **Real-time UI Updates**: See responses from each model appear individually as soon as they are available.
--   **Local Model Support**: Connect to locally hosted models (e.g., via Ollama) and compare them against cloud-based APIs.
--   **Remote API Integration**: Natively supports any OpenAI-compatible endpoint, with OpenRouter configured out of the box.
--   **Markdown Rendering**: Displays responses with rich text formatting and syntax highlighting for code.
--   **Persistent Settings**: Your API keys and model configurations are saved locally in your browser.
--   **Responsive Design**: A clean, modern UI that works seamlessly on desktop and mobile devices.
+- **全面简体中文汉化**：从模型说明、对话界面、输入框提示到系统设置与错误提示全部完成自然流畅的中文适配。
+- **多账户管理与一键切换**：
+  - 支持在「设置 → 账户管理」中添加、编辑、删除多个 API 账户（支持 OpenRouter、OpenAI、DeepSeek 及自定义 OpenAI 兼容接口）。
+  - 顶部导航栏内置账户快速切换下拉菜单，实时显示密钥配置状态与各账户累计 Token 消耗，支持一键切换。
+  - 自动兼容迁移旧版单 API Key 配置，数据保存在浏览器本地 `localStorage`。
+- **Token 使用量查看与费用估算**：
+  - 每条模型回复底部实时展示本次请求的输入（Prompt）、输出（Completion）、总计 Tokens 与预估费用（若接口未返回用量，则自动按中英文字符精确估算并标记「估算」）。
+  - 顶部导航栏提供「Token 用量」统计入口，支持按时间范围（全部 / 今天 / 近 7 天 / 近 30 天）与按账户筛选。
+  - 提供按账户分布、按模型分布可视化占比条、最近 50 条调用明细表，支持导出 CSV / JSON 与清空记录。
+- **多模型并行对比**：一次提问可同时向最多 5 个云端或本地模型（如 Ollama）发送请求并排对比回复。
+- **纯前端离线可用**：支持 `npm run build:single` 打包为单个离线 HTML 文件，双击即可在浏览器运行。
 
-## Supported Models
+## 技术栈
 
-This application can connect to a wide variety of models through services like OpenRouter or by connecting to your own local servers. The default configuration includes:
+- **前端框架**：React 18 + TypeScript + Vite
+- **样式方案**：Tailwind CSS + Lucide React 图标
+- **Markdown 渲染**：`react-markdown` + `react-syntax-highlighter`
 
--   **GPT-4.1 Mini** (OpenAI)
--   **Claude 3 Haiku** (Anthropic)
--   **Mistral Codestral 2508** (Mistral AI)
--   And any local model you configure!
+## 快速开始
 
-## Tech Stack
+### 环境要求
 
--   **Frontend**: React 18 + TypeScript + Vite
--   **Styling**: Tailwind CSS
--   **State Management**: React Hooks
--   **Markdown**: `react-markdown` with `rehype-highlight`
--   **Icons**: Lucide React
+- Node.js v18+
+- npm / pnpm / yarn
 
-## Getting Started
-
-### Prerequisites
-
--   Node.js v18 or later
--   NPM, Yarn, or PNPM
-
-### Installation & Setup
-
-1.  **Clone the repository:**
-    ```bash
-    git clone https://github.com/seehiong/multi-model-chat.git
-    cd multi-model-chat
-    ```
-
-2.  **Install dependencies:**
-    ```bash
-    npm install
-    ```
-
-3.  **Start the development server:**
-    ```bash
-    npm run dev
-    ```
-    Your application should now be running on `http://localhost:3000` (or another port if 3000 is in use).
-
-## Usage
-
-1.  Open the application in your browser.
-2.  To query remote models, you will need an API key from a service like [OpenRouter.ai](https://openrouter.ai/).
-3.  Navigate to the **Settings** page in the application and paste your API key into the "OpenRouter API Key" field. The key is saved to your browser's `localStorage`.
-4.  **Important Security Note:** For maximum security, it is recommended to create temporary keys on your provider's dashboard (like OpenRouter) for your sessions and delete them when you are finished.
-5.  On the settings page, you can also configure any **Local Models** you are running (e.g., via Ollama).
-6.  Return to the main page, select the models you want to chat with, and start your conversation!
-
-## Building and Local Usage
-
-This application is fully client-side and serverless. All API requests go directly from your browser to the endpoints (e.g., OpenRouter or local servers), with settings and API keys stored securely in your browser's local storage.
-
-### 1. Offline Mode (Single Self-Contained HTML)
-
-You can build the entire application into a **single, self-contained HTML file** that can be opened by double-clicking from your file manager, emailed, or stored offline:
+### 安装与运行
 
 ```bash
+git clone https://github.com/xurui1993/multi-model-chat.git
+cd multi-model-chat
+npm install
+npm run dev
+```
+
+### 构建生产版本
+
+```bash
+# 标准静态构建（输出至 dist/）
+npm run build
+
+# 单文件离线 HTML 构建（输出至 dist/index.html，可直接双击打开）
 npm run build:single
 ```
 
-This compiles all React components, styling, logic, and assets into a single file at `dist/index.html`. 
-- **How to run:** Double-click `dist/index.html` to open it directly via the `file://` protocol in any browser.
+## 使用指南
 
-### 2. Relative Path Static Build (For General Hosting & GitHub Pages)
+1. 点击右上角账户下拉菜单 → **添加或管理账户**（或点击 **设置 → 账户管理**）。
+2. 选择提供商预设（OpenRouter / OpenAI / DeepSeek / 自定义兼容接口），填写 API Key 并保存。
+3. 可添加多个账户（如个人/工作/不同中转站），在顶部导航栏随时一键切换。
+4. 在主界面勾选 1~5 个需要对比的模型，输入问题即可同时获取回答并查看每条回复的 Token 消耗。
+5. 点击顶部 **Token 用量** 按钮，查看各账户、各模型的详细消耗统计与预估费用，并可导出 CSV / JSON 报表。
 
-To deploy to any standard static file host (e.g., Netlify, Cloudflare Pages, or a local static server like `serve` or Live Server):
+## 致谢与开源协议
 
-```bash
-npm run build
-```
-
-This compiles the app with relative paths (`base: './'`) in the `dist/` directory. Simply upload or serve the contents of the `dist/` directory.
-
-#### Deploying Automatically to GitHub Pages
-A GitHub Actions workflow is configured in `.github/workflows/deploy.yml` to automatically build and host the application on GitHub Pages whenever you push to the `main` branch.
-
-To set it up:
-1. Push the code to your GitHub repository.
-2. In your repository on GitHub, navigate to **Settings** > **Pages**.
-3. Under **Build and deployment** > **Source**, select **GitHub Actions**.
-4. Push a commit or trigger the workflow manually under the **Actions** tab on GitHub, and your app will be hosted automatically.
-
-## CORS Configuration for Local Models (Ollama)
-
-When querying local models (like Ollama running on `http://127.0.0.1:11434`) directly from the browser (either via `file://` or a local web page), the browser's security model (CORS) may block the requests.
-
-To allow connection:
-- **On Windows**:
-  1. Close Ollama from the taskbar tray.
-  2. Open PowerShell or Command Prompt.
-  3. Run: `setx OLLAMA_ORIGINS "*"` (or `$env:OLLAMA_ORIGINS="*"` for the current session).
-  4. Start Ollama.
-- **On macOS/Linux**:
-  Launch Ollama with the environment variable set:
-  ```bash
-  OLLAMA_ORIGINS="*" ollama serve
-  ```
-
-## Project Structure
-
-```
-.
-├── public/                # Static assets
-├── src/
-│   ├── components/        # React components
-│   ├── config/            # Model configurations
-│   ├── hooks/             # Custom React hooks (useChat)
-│   ├── services/          # API and Settings services
-│   ├── types/             # TypeScript definitions
-│   ├── App.tsx            # Main application component
-│   └── main.tsx           # Application entry point
-└── package.json
-```
-
-## Contributing
-
-Contributions are welcome! If you have a feature request, bug report, or want to improve the code, please feel free to:
-
-1.  Fork the repository.
-2.  Create a new branch (`git checkout -b feature/your-feature-name`).
-3.  Make your changes.
-4.  Commit your changes (`git commit -m 'Add some amazing feature'`).
-5.  Push to the branch (`git push origin feature/your-feature-name`).
-6.  Open a Pull Request.
-
-## License
-
-This project is licensed under the MIT License. See the [LICENSE](LICENSE) file for details.
+本项目基于 [seehiong/multi-model-chat](https://github.com/seehiong/multi-model-chat) 进行汉化与功能扩展，沿用原项目 [MIT License](LICENSE)。
