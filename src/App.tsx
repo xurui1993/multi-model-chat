@@ -1,13 +1,22 @@
-import { useState } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { ChatContainer } from './components/ChatContainer';
 import { ChatInput } from './components/ChatInput';
 import { ModelSelector } from './components/ModelSelector';
-import { SettingsPage } from './components/SettingsPage';
+import { SettingsPage, SettingsTab } from './components/SettingsPage';
+import { AccountSwitcher } from './components/AccountSwitcher';
+import { TokenUsageModal } from './components/TokenUsageModal';
 import { useChat } from './hooks/useChat';
-import { Trash2, Settings } from 'lucide-react';
+import { SettingsService } from './services/settings';
+import { UsageService, formatTokenCount } from './services/usage';
+import { Trash2, Settings, BarChart3 } from 'lucide-react';
 
 function App() {
   const [showSettings, setShowSettings] = useState(false);
+  const [settingsInitialTab, setSettingsInitialTab] = useState<SettingsTab>('general');
+  const [showUsageModal, setShowUsageModal] = useState(false);
+  const [settings, setSettings] = useState(() => SettingsService.getSettings());
+  const [usageRecords, setUsageRecords] = useState(() => UsageService.getAllRecords());
+
   const {
     messages,
     selectedModels,
@@ -17,11 +26,30 @@ function App() {
     setModels,
   } = useChat();
 
+  useEffect(() => {
+    const unsubSettings = SettingsService.subscribe(setSettings);
+    const unsubUsage = UsageService.subscribe(setUsageRecords);
+    return () => {
+      unsubSettings();
+      unsubUsage();
+    };
+  }, []);
+
+  const totalTokens = useMemo(
+    () => usageRecords.reduce((sum, r) => sum + r.totalTokens, 0),
+    [usageRecords]
+  );
+
+  const openSettings = (tab: SettingsTab = 'general') => {
+    setSettingsInitialTab(tab);
+    setShowSettings(true);
+  };
+
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col">
       {/* Header */}
-      <header className="sticky top-0 z-50 bg-white/80 backdrop-blur-md border-b border-gray-200/80 px-4 py-3 shadow-sm">
-        <div className="max-w-7xl mx-auto flex items-center justify-between">
+      <header className="sticky top-0 z-40 bg-white/85 backdrop-blur-md border-b border-gray-200/80 px-4 py-3 shadow-sm">
+        <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <div className="w-8 h-8 bg-gradient-to-tr from-primary-600 to-indigo-600 rounded-lg flex items-center justify-center shadow-sm">
               <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -30,29 +58,54 @@ function App() {
             </div>
             <div>
               <h1 className="text-lg font-semibold text-gray-900">
-                Multi-Model Chat
+                多模型 AI 对话工作台
               </h1>
-              <p className="text-sm text-gray-500">
-                Compare responses from multiple AI models
+              <p className="text-xs sm:text-sm text-gray-500">
+                同时对比多个大模型的回答 · 支持多账户切换与 Token 用量统计
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Multi-Account Quick Switcher */}
+            <AccountSwitcher
+              accounts={settings.accounts}
+              activeAccountId={settings.activeAccountId}
+              usageRecords={usageRecords}
+              onManageAccounts={() => openSettings('accounts')}
+            />
+
+            {/* Token Usage Dashboard Button */}
             <button
-              onClick={() => setShowSettings(true)}
-              className="flex items-center gap-2 px-3 py-2 text-sm text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-colors"
+              type="button"
+              onClick={() => setShowUsageModal(true)}
+              className="flex items-center gap-1.5 px-3 py-2 text-sm text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200/80 rounded-lg transition-colors"
+              title="查看 Token 使用量与费用统计"
+            >
+              <BarChart3 className="w-4 h-4" />
+              <span>Token 用量</span>
+              <span className="ml-0.5 px-1.5 py-0.5 text-xs font-semibold bg-white text-indigo-700 rounded-md shadow-xs">
+                {formatTokenCount(totalTokens)}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => openSettings('general')}
+              className="flex items-center gap-1.5 px-3 py-2 text-sm text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-colors"
             >
               <Settings className="w-4 h-4" />
-              Settings
+              <span>设置</span>
             </button>
+
             {messages.length > 0 && (
               <button
+                type="button"
                 onClick={clearMessages}
-                className="flex items-center gap-2 px-3 py-2 text-sm text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-colors"
+                className="flex items-center gap-1.5 px-3 py-2 text-sm text-gray-600 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
               >
                 <Trash2 className="w-4 h-4" />
-                Clear Chat
+                <span>清空对话</span>
               </button>
             )}
           </div>
@@ -67,6 +120,7 @@ function App() {
             selectedModels={selectedModels}
             onModelSelectionChange={setModels}
             maxModels={5}
+            localModels={settings.localModels}
           />
         </div>
 
@@ -81,8 +135,8 @@ function App() {
             disabled={selectedModels.length === 0}
             placeholder={
               selectedModels.length === 0
-                ? "Select at least one model to start chatting..."
-                : "Ask a question to multiple AI models..."
+                ? '请先在上方至少选择一个 AI 模型后再开始对话...'
+                : '输入你想同时向多个 AI 模型提问的内容...'
             }
           />
         </div>
@@ -90,14 +144,26 @@ function App() {
 
       {/* Settings Modal */}
       {showSettings && (
-        <SettingsPage onClose={() => setShowSettings(false)} />
+        <SettingsPage
+          initialTab={settingsInitialTab}
+          onClose={() => setShowSettings(false)}
+        />
+      )}
+
+      {/* Token Usage Modal */}
+      {showUsageModal && (
+        <TokenUsageModal
+          records={usageRecords}
+          accounts={settings.accounts}
+          onClose={() => setShowUsageModal(false)}
+        />
       )}
 
       {/* Footer */}
       <footer className="bg-white border-t border-gray-200 px-4 py-3">
         <div className="max-w-7xl mx-auto text-center text-sm text-gray-500">
           <p>
-            Powered by OpenRouter API • Built with React & TypeScript
+            支持 OpenRouter / OpenAI 兼容接口与本地模型 · 基于 React 与 TypeScript 构建
           </p>
         </div>
       </footer>
@@ -106,4 +172,3 @@ function App() {
 }
 
 export default App;
-

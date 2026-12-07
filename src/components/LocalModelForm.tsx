@@ -36,15 +36,18 @@ export const LocalModelForm: React.FC<LocalModelFormProps> = ({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.name || !formData.endpoint) {
-      alert('Name and endpoint are required');
+      alert('模型名称和接口地址为必填项');
       return;
     }
 
-    // Generate a unique ID for new models
-    if (!isEditing) {
-      setFormData(prev => ({ ...prev, id: Math.random().toString(36).substring(2, 15) }));
-    }
-    onSave(formData);
+    const payload: LocalModelConfig = isEditing
+      ? formData
+      : {
+          ...formData,
+          id: `local-${Date.now()}-${Math.random().toString(36).substring(2, 8)}`,
+        };
+
+    onSave(payload);
   };
 
   const handleInputChange = (field: keyof LocalModelConfig, value: any) => {
@@ -55,9 +58,10 @@ export const LocalModelForm: React.FC<LocalModelFormProps> = ({
     <div className="bg-white rounded-lg border border-gray-200 p-6">
       <div className="flex items-center justify-between mb-4">
         <h3 className="text-lg font-medium text-gray-900">
-          {isEditing ? 'Edit Local Model' : 'Add Local Model'}
+          {isEditing ? '编辑本地模型' : '添加本地模型'}
         </h3>
         <button
+          type="button"
           onClick={onCancel}
           className="text-gray-400 hover:text-gray-600"
         >
@@ -69,21 +73,21 @@ export const LocalModelForm: React.FC<LocalModelFormProps> = ({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
-              Model Name *
+              模型名称 *
             </label>
             <input
               type="text"
               value={formData.name}
               onChange={(e) => handleInputChange('name', e.target.value)}
               className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500"
-              placeholder="e.g., Local LLaMA 2"
+              placeholder="例如：llama3.2、qwen2.5"
               required
             />
           </div>
 
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
-              Model Type
+              接口类型
             </label>
             <select
               value={formData.modelType}
@@ -91,34 +95,34 @@ export const LocalModelForm: React.FC<LocalModelFormProps> = ({
               className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500"
             >
               <option value="ollama">Ollama</option>
-              <option value="openai-compatible">OpenAI Compatible</option>
-              <option value="custom">Custom</option>
+              <option value="openai-compatible">OpenAI 兼容接口</option>
+              <option value="custom">自定义接口</option>
             </select>
           </div>
         </div>
 
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-1">
-            Description
+            模型描述
           </label>
           <textarea
             value={formData.description}
             onChange={(e) => handleInputChange('description', e.target.value)}
             className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500"
             rows={2}
-            placeholder="Brief description of the model"
+            placeholder="简要描述该本地模型的特点与用途"
           />
         </div>
 
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-1">
-            API Endpoint *
+            API 接口地址 *
           </label>
           <input
             type="url"
             value={formData.endpoint}
             onChange={(e) => handleInputChange('endpoint', e.target.value)}
-            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500"
+            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500 font-mono text-sm"
             placeholder="http://localhost:11434/api/generate"
             required
           />
@@ -126,26 +130,26 @@ export const LocalModelForm: React.FC<LocalModelFormProps> = ({
 
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-1">
-            API Key (Optional)
+            API 密钥（可选）
           </label>
           <input
             type="password"
             value={formData.apiKey}
             onChange={(e) => handleInputChange('apiKey', e.target.value)}
             className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500"
-            placeholder="Leave empty if no authentication required"
+            placeholder="如无需鉴权可留空"
           />
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
-              Max Tokens
+              最大输出 Tokens
             </label>
             <input
               type="number"
               value={formData.maxTokens}
-              onChange={(e) => handleInputChange('maxTokens', parseInt(e.target.value))}
+              onChange={(e) => handleInputChange('maxTokens', parseInt(e.target.value, 10) || 4096)}
               className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500"
               min="1"
               max="32768"
@@ -154,12 +158,12 @@ export const LocalModelForm: React.FC<LocalModelFormProps> = ({
 
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
-              Temperature
+              温度系数 (Temperature)
             </label>
             <input
               type="number"
               value={formData.temperature}
-              onChange={(e) => handleInputChange('temperature', parseFloat(e.target.value))}
+              onChange={(e) => handleInputChange('temperature', parseFloat(e.target.value) || 0.7)}
               className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500"
               min="0"
               max="2"
@@ -177,7 +181,7 @@ export const LocalModelForm: React.FC<LocalModelFormProps> = ({
             className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
           />
           <label htmlFor="isEnabled" className="ml-2 block text-sm text-gray-900">
-            Enable this model
+            启用此本地模型
           </label>
         </div>
 
@@ -187,7 +191,7 @@ export const LocalModelForm: React.FC<LocalModelFormProps> = ({
             onClick={onCancel}
             className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500"
           >
-            Cancel
+            取消
           </button>
           <button
             type="submit"
@@ -196,12 +200,12 @@ export const LocalModelForm: React.FC<LocalModelFormProps> = ({
             {isEditing ? (
               <>
                 <Save className="w-4 h-4 inline mr-2" />
-                Save Changes
+                保存修改
               </>
             ) : (
               <>
                 <Plus className="w-4 h-4 inline mr-2" />
-                Add Model
+                添加模型
               </>
             )}
           </button>

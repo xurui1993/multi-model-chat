@@ -2,6 +2,8 @@ import { useState, useCallback } from 'react';
 import { ChatMessage } from '../types';
 import { ApiService } from '../services/api';
 import { SettingsService } from '../services/settings';
+import { UsageService } from '../services/usage';
+import { getModelById } from '../config/models';
 
 export const useChat = () => {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -34,6 +36,7 @@ export const useChat = () => {
     addMessage(userMessage);
 
     const settings = SettingsService.getSettings();
+    const activeAccount = SettingsService.getActiveAccount();
     const enabledLocalModels = settings.localModels.filter(model => model.isEnabled);
 
     // Separate remote and local models
@@ -43,10 +46,6 @@ export const useChat = () => {
     const localModels = enabledLocalModels.filter(model =>
       selectedModels.includes(model.id)
     );
-
-    console.log('Selected models:', selectedModels);
-    console.log('Remote models to query:', remoteModels);
-    console.log('Local models to query:', localModels.map(m => m.name));
 
     // Create loading messages only for selected models
     const loadingMessages: ChatMessage[] = selectedModels.map((modelId, index) => ({
@@ -69,25 +68,40 @@ export const useChat = () => {
         const loadingMessage = loadingMessages.find(msg => msg.model === modelId);
         if (!loadingMessage) return;
 
-        // Create a promise for this single model's update
-        const promise = ApiService.queryModels(content, [modelId]) // Query one model
+        const promise = ApiService.queryModels(content, [modelId])
           .then(responses => {
-            // ApiService returns an array, even for one model
             const response = responses[0];
             if (response) {
-              console.log('Received remote response for:', response.model);
+              let estimatedCost: number | undefined;
+              if (!response.error && response.usage) {
+                const modelMeta = getModelById(modelId);
+                const record = UsageService.recordUsage({
+                  accountId: response.accountId || activeAccount.id,
+                  accountName: response.accountName || activeAccount.name,
+                  modelId,
+                  modelName: modelMeta?.name || modelId,
+                  provider: modelMeta?.provider || '云端模型',
+                  usage: response.usage,
+                });
+                estimatedCost = record.estimatedCost;
+              }
+
               updateMessage(loadingMessage.id, {
                 content: response.content,
                 isLoading: false,
                 error: response.error,
+                usage: response.usage,
+                estimatedCost,
+                accountId: response.accountId || activeAccount.id,
+                accountName: response.accountName || activeAccount.name,
               });
             }
           })
           .catch(error => {
-            console.error(`Failed remote request for ${modelId}:`, error);
+            console.error(`云端模型 ${modelId} 请求失败:`, error);
             updateMessage(loadingMessage.id, {
               isLoading: false,
-              error: 'Failed to get response',
+              error: '获取模型回复失败',
             });
           });
 
@@ -99,24 +113,39 @@ export const useChat = () => {
         const loadingMessage = loadingMessages.find(msg => msg.model === model.id);
         if (!loadingMessage) return;
 
-        // Create a promise for this single model's update
-        const promise = ApiService.queryLocalModels(content, [model]) // Query one model
+        const promise = ApiService.queryLocalModels(content, [model])
           .then(responses => {
             const response = responses[0];
             if (response) {
-              console.log('Received local response for:', response.model);
+              let estimatedCost: number | undefined;
+              if (!response.error && response.usage) {
+                const record = UsageService.recordUsage({
+                  accountId: 'local-models',
+                  accountName: '本地模型',
+                  modelId: model.id,
+                  modelName: model.name,
+                  provider: '本地',
+                  usage: response.usage,
+                });
+                estimatedCost = record.estimatedCost;
+              }
+
               updateMessage(loadingMessage.id, {
                 content: response.content,
                 isLoading: false,
                 error: response.error,
+                usage: response.usage,
+                estimatedCost,
+                accountId: 'local-models',
+                accountName: '本地模型',
               });
             }
           })
           .catch(error => {
-            console.error(`Failed local request for ${model.name}:`, error);
+            console.error(`本地模型 ${model.name} 请求失败:`, error);
             updateMessage(loadingMessage.id, {
               isLoading: false,
-              error: 'Failed to get response',
+              error: '获取本地模型回复失败',
             });
           });
 
@@ -124,16 +153,13 @@ export const useChat = () => {
       });
 
       await Promise.all(updatePromises);
-
     } catch (error) {
-      console.error('Unexpected error in sendMessage:', error);
-
-      // Update ALL loading messages with error
+      console.error('发送消息时出现异常:', error);
       loadingMessages.forEach(loadingMessage => {
         updateMessage(loadingMessage.id, {
           content: '',
           isLoading: false,
-          error: 'Unexpected error: ' + (error instanceof Error ? error.message : 'Unknown error'),
+          error: '发生意外错误：' + (error instanceof Error ? error.message : '未知错误'),
         });
       });
     } finally {

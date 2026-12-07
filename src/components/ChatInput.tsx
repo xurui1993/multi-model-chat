@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Send, Loader2 } from 'lucide-react';
+import { estimateTokens } from '../services/usage';
 
 interface ChatInputProps {
   onSendMessage: (message: string) => void;
@@ -12,7 +13,7 @@ export const ChatInput: React.FC<ChatInputProps> = ({
   onSendMessage,
   isLoading,
   disabled = false,
-  placeholder = "Ask a question..."
+  placeholder = '请输入你想提问的内容...'
 }) => {
   const [message, setMessage] = useState('');
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -36,7 +37,6 @@ export const ChatInput: React.FC<ChatInputProps> = ({
     setMessage(e.target.value);
   };
 
-  // Auto-resize textarea
   useEffect(() => {
     if (textareaRef.current) {
       textareaRef.current.style.height = 'auto';
@@ -45,6 +45,7 @@ export const ChatInput: React.FC<ChatInputProps> = ({
   }, [message]);
 
   const isSendDisabled = !message.trim() || isLoading || disabled;
+  const estimatedInputTokens = message.trim() ? estimateTokens(message.trim()) : 0;
 
   return (
     <div className="bg-white border-t border-gray-200 p-4">
@@ -64,8 +65,10 @@ export const ChatInput: React.FC<ChatInputProps> = ({
         </div>
 
         <button
+          type="button"
           onClick={handleSubmit}
           disabled={isSendDisabled}
+          title="发送消息"
           className={`flex-shrink-0 w-10 h-10 rounded-lg flex items-center justify-center transition-colors ${isSendDisabled
               ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
               : 'bg-primary-600 text-white hover:bg-primary-700 active:bg-primary-800'
@@ -81,14 +84,12 @@ export const ChatInput: React.FC<ChatInputProps> = ({
 
       <div className="flex items-center justify-between mt-2 text-xs text-gray-500">
         <span>
-          Press Enter to send, Shift+Enter for new line
+          按 Enter 发送，Shift + Enter 换行
         </span>
         <span>
-          {message.length} characters
+          {message.length} 字符 · 预估输入约 {estimatedInputTokens.toLocaleString('zh-CN')} Tokens
         </span>
       </div>
     </div>
   );
 };
-
-
